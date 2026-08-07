@@ -1817,7 +1817,12 @@ LRESULT CGamePlayer::HandleMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
         return OnChangeScreenMode((int)lParam, (int)wParam);
 
     case TT_MSG_GO_FULLSCREEN:
-        OnGoFullscreen();
+        // The game composition requests fullscreen while advancing some
+        // menus. Resizable window mode is an explicit request to remain in a
+        // normal desktop window, so ignore composition-driven transitions.
+        // Alt+Enter still calls OnSwitchFullscreen directly.
+        if (!m_Config.resizable)
+            OnGoFullscreen();
         break;
 
     case TT_MSG_STOP_FULLSCREEN:
