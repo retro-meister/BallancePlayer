@@ -1775,7 +1775,12 @@ LRESULT CGamePlayer::HandleMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
         break;
 
     case WM_SYSKEYDOWN:
-        return OnSysKeyDown(static_cast<UINT>(wParam));
+        // Bit 29 is set only when Alt is held. Some window managers send
+        // WM_SYSKEYDOWN for Enter even without Alt once a system menu is
+        // present, so do not interpret every system Enter as Alt+Enter.
+        if ((lParam & (1L << 29)) != 0)
+            return OnSysKeyDown(static_cast<UINT>(wParam));
+        break;
 
     case WM_LBUTTONDOWN:
         OnClick();
