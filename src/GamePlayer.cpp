@@ -465,7 +465,7 @@ bool CGamePlayer::InitWindow(HINSTANCE hInstance)
         }
     }
 
-    DWORD style = (m_Config.fullscreen || m_Config.borderless) ? WS_POPUP : WS_POPUP | WS_CAPTION;
+    DWORD style = m_Config.fullscreen ? WS_POPUP : GetWindowedStyle();
 
     RECT rect = {0, 0, m_Config.width, m_Config.height};
     ::AdjustWindowRect(&rect, style, FALSE);
@@ -1126,6 +1126,17 @@ void CGamePlayer::ResizeWindow()
         ::SetWindowPos(m_RenderWindow, NULL, 0, 0, m_Config.width, m_Config.height, SWP_NOMOVE | SWP_NOZORDER);
 }
 
+DWORD CGamePlayer::GetWindowedStyle() const
+{
+    if (m_Config.borderless)
+        return WS_POPUP;
+
+    if (m_Config.resizable)
+        return WS_OVERLAPPEDWINDOW;
+
+    return WS_POPUP | WS_CAPTION;
+}
+
 int CGamePlayer::FindScreenMode(int width, int height, int bpp, int driver)
 {
     if (!m_RenderManager)
@@ -1338,7 +1349,7 @@ void CGamePlayer::SetWindowedWindowStyle()
     if (!m_MainWindow)
         return;
 
-    DWORD style = (m_Config.borderless) ? WS_POPUP : WS_POPUP | WS_CAPTION;
+    DWORD style = GetWindowedStyle();
     RECT rc = {0, 0, m_Config.width, m_Config.height};
     ::AdjustWindowRect(&rc, style, FALSE);
 
@@ -1413,8 +1424,24 @@ void CGamePlayer::OnMove()
     }
 }
 
-void CGamePlayer::OnSize()
+void CGamePlayer::OnSize(HWND hWnd, WPARAM sizeType, LPARAM dimensions)
 {
+    if (hWnd != m_MainWindow || sizeType == SIZE_MINIMIZED)
+        return;
+
+    const int width = LOWORD(dimensions);
+    const int height = HIWORD(dimensions);
+    if (width <= 0 || height <= 0)
+        return;
+
+    if (!m_Config.fullscreen && m_RenderContext)
+    {
+        if (m_Config.childWindowRendering && m_RenderWindow)
+            ::SetWindowPos(m_RenderWindow, NULL, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
+
+        m_RenderContext->Resize();
+    }
+
     ClipCursor();
 }
 
@@ -1724,7 +1751,7 @@ LRESULT CGamePlayer::HandleMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
         break;
 
     case WM_SIZE:
-        OnSize();
+        OnSize(hWnd, wParam, lParam);
         break;
 
     case WM_PAINT:

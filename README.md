@@ -114,6 +114,9 @@ The `Player.ini` file contains several settings that control the behavior of the
 - `Borderless`: Controls window borders.
   - `0`: Disabled.
   - `1`: Enabled.
+- `Resizable`: Allows a bordered window to be resized and maximized. The render context follows the window client area without changing the configured startup screen mode.
+  - `0`: Disabled.
+  - `1`: Enabled.
 - `ClipCursor`: Controls whether the cursor is clipped to the window.
   - `0`: Disabled.
   - `1`: Enabled.
@@ -169,6 +172,7 @@ Player.exe [OPTIONS]
 - `-f`, `--fullscreen`: Start the game in fullscreen mode.
 - `-C`, `--child-window-rendering`: Enable child window rendering.
 - `-c`, `--borderless`: Start the game in borderless mode.
+- `-s`, `--resizable`: Allow a bordered game window to be resized and maximized.
 - `--clip-cursor`: Clip the cursor to the window.
 - `--always-handle-input`:  Allow input handling when the window is in the background.
 - `-x <X>`, `--position-x <X>`: Set the window's X coordinate.

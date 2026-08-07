@@ -51,6 +51,7 @@ enum LogMode
   X_BOOL ("Graphics", "FullScreen",              fullscreen,              false,              "--fullscreen",                          'f',  true) \
   X_BOOL ("Window",   "ChildWindowRendering",    childWindowRendering,    false,              "--child-window-rendering",              'C',  true) \
   X_BOOL ("Window",   "Borderless",              borderless,              false,              "--borderless",                          'c',  true) \
+  X_BOOL ("Window",   "Resizable",               resizable,               false,              "--resizable",                           's',  true) \
   X_BOOL ("Window",   "ClipCursor",              clipCursor,              false,              "--clip-cursor",                         '\0', true) \
   X_BOOL ("Window",   "AlwaysHandleInput",       alwaysHandleInput,       false,              "--always-handle-input",                 '\0', true) \
   X_BOOL ("Game",     "SkipOpening",             skipOpening,             false,              "--skip-opening",                        '\0', true) \

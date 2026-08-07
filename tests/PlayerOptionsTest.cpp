@@ -31,7 +31,7 @@ const PathOptionCase kPathOptionCases[] = {
 }
 
 TEST(PlayerOptionsTest, AppliesConfigOptionsFromLongAndShortOptions) {
-    CmdlineParser parser("--verbose --width=800 --height 600 --clip-cursor -C");
+    CmdlineParser parser("--verbose --width=800 --height 600 --clip-cursor -C -s");
     CGameConfig config;
 
     playeroptions::ApplyConfigOptions(config, parser);
@@ -41,6 +41,7 @@ TEST(PlayerOptionsTest, AppliesConfigOptionsFromLongAndShortOptions) {
     EXPECT_EQ(config.height, 600);
     EXPECT_TRUE(config.clipCursor);
     EXPECT_TRUE(config.childWindowRendering);
+    EXPECT_TRUE(config.resizable);
 }
 
 TEST(PlayerOptionsTest, CommandLineConfigOptionsApplyOnlyToRuntimeCopy) {

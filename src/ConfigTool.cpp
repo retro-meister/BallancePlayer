@@ -681,6 +681,15 @@ static void SetDialogState(HWND hDlg, ConfigDialogState *state)
     ::SetWindowLongPtr(hDlg, GWLP_USERDATA, (LONG_PTR)state);
 }
 
+static void CreateHiddenResizableControl(HWND hDlg)
+{
+    // Keep ConfigTool's X-macro load/save path lossless until the setting is
+    // given a visible control in the resource-based dialog.
+    ::CreateWindowEx(0, TEXT("BUTTON"), TEXT(""), WS_CHILD | BS_AUTOCHECKBOX,
+                     0, 0, 0, 0, hDlg, (HMENU)IDC_CHECK_RESIZABLE,
+                     ::GetModuleHandle(NULL), NULL);
+}
+
 PLAYER_DIALOG_RESULT CALLBACK ConfigDlgProc(HWND hDlg, UINT message, WPARAM wParam, LPARAM lParam)
 {
     ConfigDialogState *state = NULL;
@@ -700,6 +709,7 @@ PLAYER_DIALOG_RESULT CALLBACK ConfigDlgProc(HWND hDlg, UINT message, WPARAM wPar
         state = (ConfigDialogState *)lParam;
         SetDialogState(hDlg, state);
         pConfig = state ? state->config : NULL;
+        CreateHiddenResizableControl(hDlg);
         InitializeToolTips(hDlg, state);
 
         if (pConfig)

@@ -71,6 +71,7 @@ TEST_F(GameConfigTest, DefaultConstructor) {
     EXPECT_FALSE(config.fullscreen);
     EXPECT_FALSE(config.childWindowRendering);
     EXPECT_FALSE(config.borderless);
+    EXPECT_FALSE(config.resizable);
     EXPECT_FALSE(config.clipCursor);
     EXPECT_FALSE(config.alwaysHandleInput);
     EXPECT_FALSE(config.skipOpening);
@@ -181,6 +182,7 @@ FullScreen=1
 X=100
 Y=200
 Borderless=1
+Resizable=1
 ClipCursor=1
 
 [Game]
@@ -206,6 +208,7 @@ UnlockFramerate=1
     EXPECT_EQ(config.posX, 100);
     EXPECT_EQ(config.posY, 200);
     EXPECT_TRUE(config.borderless);
+    EXPECT_TRUE(config.resizable);
     EXPECT_TRUE(config.clipCursor);
     EXPECT_EQ(config.langId, 2);
     EXPECT_TRUE(config.skipOpening);
@@ -262,6 +265,7 @@ TEST_F(GameConfigTest, SaveToIni) {
     config.posY = 75;
     config.langId = 3;
     config.borderless = true;
+    config.resizable = true;
     config.unlockWidescreen = true;
     config.debug = true;
     config.rookie = true;
@@ -292,6 +296,7 @@ TEST_F(GameConfigTest, SaveToIni) {
     EXPECT_EQ(config2.posY, 75);
     EXPECT_EQ(config2.langId, 3);
     EXPECT_TRUE(config2.borderless);
+    EXPECT_TRUE(config2.resizable);
     EXPECT_TRUE(config2.unlockWidescreen);
     EXPECT_TRUE(config2.debug);
     EXPECT_TRUE(config2.rookie);
@@ -633,6 +638,7 @@ TEST_F(GameConfigTest, XMacroExpansion) {
     config.fullscreen = true;
     config.childWindowRendering = true;
     config.borderless = false;
+    config.resizable = true;
     config.clipCursor = true;
     config.alwaysHandleInput = false;
     config.skipOpening = true;

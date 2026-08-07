@@ -84,6 +84,7 @@ private:
     bool SetupPaths();
 
     void ResizeWindow();
+    DWORD GetWindowedStyle() const;
 
     int FindScreenMode(int width, int height, int bpp, int driver);
     bool GetDisplayMode(int &width, int &height, int &bpp, int driver, int screenMode);
@@ -107,7 +108,7 @@ private:
 
     void OnDestroy();
     void OnMove();
-    void OnSize();
+    void OnSize(HWND hWnd, WPARAM sizeType, LPARAM dimensions);
     void OnPaint();
     void OnClose();
     void OnActivateApp(bool active);

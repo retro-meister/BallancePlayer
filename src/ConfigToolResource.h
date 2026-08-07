@@ -171,6 +171,7 @@
 #define IDC_CHECK_ALWAYSHANDLEINPUT     2204
 #define IDC_EDIT_POSX                   2205
 #define IDC_EDIT_POSY                   2206
+#define IDC_CHECK_RESIZABLE             2207
 
 #define IDC_COMBO_LANG                  2301
 #define IDC_CHECK_SKIPOPENING           2302
@@ -211,6 +212,7 @@
 #define IDC_CONFIG_fullscreen           IDC_CHECK_FULLSCREEN
 #define IDC_CONFIG_childWindowRendering IDC_CHECK_CHILDWINRENDER
 #define IDC_CONFIG_borderless           IDC_CHECK_BORDERLESS
+#define IDC_CONFIG_resizable            IDC_CHECK_RESIZABLE
 #define IDC_CONFIG_clipCursor           IDC_CHECK_CLIPCURSOR
 #define IDC_CONFIG_alwaysHandleInput    IDC_CHECK_ALWAYSHANDLEINPUT
 #define IDC_CONFIG_skipOpening          IDC_CHECK_SKIPOPENING
