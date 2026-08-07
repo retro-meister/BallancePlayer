@@ -1524,7 +1524,11 @@ int CGamePlayer::OnSysKeyDown(UINT uKey)
     {
     case VK_RETURN:
         // ALT + ENTER -> SwitchFullscreen
-        OnSwitchFullscreen();
+        // CrossOver can report plain Enter as a system key with the Alt bit
+        // set on resizable windows. Keep this shortcut disabled in resizable
+        // mode so normal menu confirmation cannot change display mode.
+        if (!m_Config.resizable)
+            OnSwitchFullscreen();
         break;
 
     case VK_F4:
