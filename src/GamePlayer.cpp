@@ -1786,6 +1786,14 @@ LRESULT CGamePlayer::HandleMessage(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM l
             return OnSysKeyDown(static_cast<UINT>(wParam));
         break;
 
+    case WM_SYSCHAR:
+        // CrossOver may follow plain Enter with a system-character message
+        // for a resizable window. DefWindowProc treats an unmatched system
+        // character as an invalid menu command and plays the alert sound.
+        if (m_Config.resizable && wParam == VK_RETURN)
+            return 0;
+        break;
+
     case WM_LBUTTONDOWN:
         OnClick();
         break;
