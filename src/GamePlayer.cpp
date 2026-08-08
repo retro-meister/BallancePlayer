@@ -117,6 +117,46 @@ static int FindBestDisplayModeIndex(const VxDisplayMode *modes, int modeCount,
     return FindHighestRefreshMatch(modes, modeCount, width, height, bpp, false);
 }
 
+static int FindClosestDisplayModeIndex(const VxDisplayMode *modes, int modeCount,
+                                       int width, int height, int bpp,
+                                       bool allowWidescreen)
+{
+    if (!modes || modeCount <= 0)
+        return -1;
+
+    int bestIndex = -1;
+    bool bestBppMatch = false;
+    long long bestDistance = 0;
+    int bestRefresh = -1;
+    for (int i = 0; i < modeCount; ++i)
+    {
+        const VxDisplayMode &mode = modes[i];
+        if (mode.Bpp <= 8)
+            continue;
+        if (!allowWidescreen &&
+            static_cast<long long>(mode.Width) * 3 !=
+                static_cast<long long>(mode.Height) * 4)
+            continue;
+
+        const bool bppMatch = mode.Bpp == bpp;
+        const long long dx = static_cast<long long>(mode.Width) - width;
+        const long long dy = static_cast<long long>(mode.Height) - height;
+        const long long distance = dx * dx + dy * dy;
+        if (bestIndex < 0 ||
+            (bppMatch && !bestBppMatch) ||
+            (bppMatch == bestBppMatch && distance < bestDistance) ||
+            (bppMatch == bestBppMatch && distance == bestDistance &&
+             mode.RefreshRate > bestRefresh))
+        {
+            bestIndex = i;
+            bestBppMatch = bppMatch;
+            bestDistance = distance;
+            bestRefresh = mode.RefreshRate;
+        }
+    }
+    return bestIndex;
+}
+
 static bool ResolveRuntimePath(const CGameConfig &config, PathCategory category, XString &resolvedPath, bool trailing = false)
 {
     return config.ResolvePath(category, resolvedPath, trailing);
@@ -265,20 +305,30 @@ bool CGamePlayer::Init(const CGameConfig &runtimeConfig, const CGameConfig &pers
         return false;
     }
 
-    CKRECT rc;
+    CKRECT rc = {0, 0, m_Config.width, m_Config.height};
     VxGetClientRect(m_MainWindow, &rc);
-    if (rc.right - rc.left != m_Config.width || rc.bottom - rc.top != m_Config.height)
+    if (m_Config.fullscreen &&
+        (rc.right - rc.left != m_Config.width || rc.bottom - rc.top != m_Config.height))
     {
         ResizeWindow();
+        VxGetClientRect(m_MainWindow, &rc);
     }
 
     WIN_HANDLE handle = (!m_Config.childWindowRendering) ? m_MainWindow : m_RenderWindow;
-    CKRECT rect = {0, 0, m_Config.width, m_Config.height};
+    const int renderWidth = rc.right > rc.left ? rc.right - rc.left : m_Config.width;
+    const int renderHeight = rc.bottom > rc.top ? rc.bottom - rc.top : m_Config.height;
+    CKRECT rect = {0, 0, renderWidth, renderHeight};
     m_RenderContext = m_RenderManager->CreateRenderContext(handle, m_Config.driver, &rect, FALSE, m_Config.bpp);
     if (!m_RenderContext)
     {
         CLogger::Get().Error("Failed to create Render Context!");
         return false;
+    }
+
+    if (!m_Config.unlockWidescreen)
+    {
+        m_RenderContext->ChangeCurrentRenderOptions(CK_RENDER_USECAMERARATIO, 0);
+        m_RenderContext->ForceCameraSettingsUpdate();
     }
 
     CLogger::Get().Debug("Render Context created.");
@@ -547,13 +597,21 @@ bool CGamePlayer::InitWindow()
 
     m_Config.childWindowRendering = false;
 
-    SDL_WindowFlags flags = SDL_WINDOW_HIDDEN;
+    SDL_WindowFlags flags = (SDL_WindowFlags)(SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
     if (m_Config.borderless)
         flags = (SDL_WindowFlags)(flags | SDL_WINDOW_BORDERLESS);
     if (m_Config.fullscreen)
         flags = (SDL_WindowFlags)(flags | SDL_WINDOW_FULLSCREEN);
 
-    m_SdlWindow = SDL_CreateWindow("Ballance", m_Config.width, m_Config.height, flags);
+    int initialWidth = m_Config.width;
+    int initialHeight = m_Config.height;
+    if (!m_Config.fullscreen && m_Config.windowWidth > 0 && m_Config.windowHeight > 0)
+    {
+        initialWidth = m_Config.windowWidth;
+        initialHeight = m_Config.windowHeight;
+    }
+
+    m_SdlWindow = SDL_CreateWindow("Ballance", initialWidth, initialHeight, flags);
     if (!m_SdlWindow)
     {
         CLogger::Get().Error("Failed to create SDL window: %s", SDL_GetError());
@@ -577,6 +635,8 @@ bool CGamePlayer::InitWindow()
     m_RenderWindow = NULL;
 
     m_Config.posX = x;
+    if (!m_Config.fullscreen)
+        SDL_GetWindowSize(m_SdlWindow, &m_Config.windowWidth, &m_Config.windowHeight);
     m_Config.posY = y;
 
     return true;
@@ -747,6 +807,38 @@ bool CGamePlayer::InitDriver()
     tryFailed = false;
 
     m_Config.screenMode = FindScreenMode(m_Config.width, m_Config.height, m_Config.bpp, m_Config.driver);
+    if (m_Config.screenMode == -1 && !m_Config.fullscreen)
+    {
+#if CKVERSION == 0x13022002
+        m_Config.screenMode = FindClosestDisplayModeIndex(
+            drDesc->DisplayModes, drDesc->DisplayModeCount,
+            m_Config.width, m_Config.height, m_Config.bpp,
+            m_Config.unlockWidescreen);
+#else
+        m_Config.screenMode = FindClosestDisplayModeIndex(
+            drDesc->DisplayModes.Begin(), drDesc->DisplayModes.Size(),
+            m_Config.width, m_Config.height, m_Config.bpp,
+            m_Config.unlockWidescreen);
+#endif
+        if (m_Config.screenMode >= 0)
+        {
+            int modeWidth = 0;
+            int modeHeight = 0;
+            int modeBpp = 0;
+            if (GetDisplayMode(modeWidth, modeHeight, modeBpp,
+                               m_Config.driver, m_Config.screenMode))
+            {
+                CLogger::Get().Debug(
+                    "Migrating arbitrary graphics mode %d x %d to %d x %d",
+                    m_Config.width, m_Config.height, modeWidth, modeHeight);
+                m_Config.width = modeWidth;
+                m_Config.height = modeHeight;
+                m_Config.bpp = modeBpp;
+                SyncPersistentDisplayConfig();
+                SyncPersistentWindowPosition();
+            }
+        }
+    }
     if (m_Config.screenMode == -1)
     {
         CLogger::Get().Error("Unable to find screen mode: %d x %d x %d", m_Config.width, m_Config.height, m_Config.bpp);
@@ -1273,9 +1365,6 @@ int CGamePlayer::FindScreenMode(int width, int height, int bpp, int driver)
 #else
     int screenMode = FindBestDisplayModeIndex(displayModes.Begin(), displayModeCount, width, height, bpp);
 #endif
-    if (screenMode < 0)
-        CLogger::Get().Error("No matching screen mode found for %d x %d x %d", width, height, bpp);
-
     return screenMode;
 }
 
@@ -1322,6 +1411,8 @@ void CGamePlayer::SyncPersistentWindowPosition()
 {
     m_PersistentConfig.posX = m_Config.posX;
     m_PersistentConfig.posY = m_Config.posY;
+    m_PersistentConfig.windowWidth = m_Config.windowWidth;
+    m_PersistentConfig.windowHeight = m_Config.windowHeight;
 }
 
 bool CGamePlayer::IsRenderFullscreen() const
@@ -1468,14 +1559,21 @@ void CGamePlayer::OnSize()
             {
                 if (!m_Config.fullscreen && !IsRenderFullscreen())
                 {
-                    m_Config.width = width;
-                    m_Config.height = height;
+                    int windowWidth = width;
+                    int windowHeight = height;
+                    if (m_SdlWindow)
+                        SDL_GetWindowSize(m_SdlWindow, &windowWidth, &windowHeight);
+
+                    m_Config.windowWidth = windowWidth;
+                    m_Config.windowHeight = windowHeight;
                     if (m_RenderContext)
                     {
-                        CKERROR res = m_RenderContext->Resize(0, 0, width, height, VX_RESIZE_NOMOVE);
+                        CKERROR res = m_RenderContext->Resize(0, 0, width, height, 0);
                         if (res != CK_OK)
                             CLogger::Get().Warn("Failed to resize render context: %d", res);
                     }
+                    if (m_State != eInitial)
+                        SyncPersistentWindowPosition();
                 }
             }
         }

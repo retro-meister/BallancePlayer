@@ -45,6 +45,8 @@ enum LogMode
   X_INT  ("Graphics", "Height",                  height,                  PLAYER_DEFAULT_HEIGHT, "--height",                            'h') \
   X_INT  ("Window",   "X",                       posX,                    2147483647,         "--position-x",                          'x') \
   X_INT  ("Window",   "Y",                       posY,                    2147483647,         "--position-y",                          'y') \
+  X_INT  ("Window",   "Width",                   windowWidth,             0,                  0,                                      '\0') \
+  X_INT  ("Window",   "Height",                  windowHeight,            0,                  0,                                      '\0') \
   X_INT  ("Game",     "Language",                langId,                  1,                  "--lang",                                'l') \
   X_BOOL ("Graphics", "FullScreen",              fullscreen,              false,              "--fullscreen",                          'f',  true) \
   X_BOOL ("Window",   "ChildWindowRendering",    childWindowRendering,    false,              "--child-window-rendering",              'C',  true) \
